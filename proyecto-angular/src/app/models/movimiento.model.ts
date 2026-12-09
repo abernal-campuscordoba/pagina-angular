@@ -1,13 +1,7 @@
 export type TipoMovimiento = 'ingreso' | 'gasto';
 
 export type CategoriaMovimiento =
-  | 'Nómina'
-  | 'Vivienda'
-  | 'Alimentación'
-  | 'Transporte'
-  | 'Ocio'
-  | 'Salud'
-  | 'Otros';
+  'Nómina' | 'Vivienda' | 'Alimentación' | 'Transporte' | 'Ocio' | 'Salud' | 'Otros';
 
 export interface Movimiento {
   id: string;
@@ -16,4 +10,10 @@ export interface Movimiento {
   tipo: TipoMovimiento;
   categoria: CategoriaMovimiento;
   fecha: string;
+}
+
+export interface Presupuesto {
+  categoria: CategoriaMovimiento;
+  mes: string;
+  limite: number;
 }

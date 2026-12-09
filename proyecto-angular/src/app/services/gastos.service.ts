@@ -1,8 +1,9 @@
 import { computed, Injectable, signal } from '@angular/core';
 import { DATOS_INICIALES } from '../data/datos-iniciales';
-import { CategoriaMovimiento, Movimiento } from '../models/movimiento.model';
+import { CategoriaMovimiento, Movimiento, Presupuesto } from '../models/movimiento.model';
 
 const CLAVE_ALMACENAMIENTO = 'control_gastos_v1';
+const CLAVE_PRESUPUESTOS = 'control_gastos_presupuestos_v1';
 const CATEGORIAS_VALIDAS: readonly CategoriaMovimiento[] = [
   'Nómina',
   'Vivienda',
@@ -15,6 +16,7 @@ const CATEGORIAS_VALIDAS: readonly CategoriaMovimiento[] = [
 
 type FiltroTipo = 'todos' | Movimiento['tipo'];
 type FiltroCategoria = 'Todas' | CategoriaMovimiento;
+type EstadoPresupuesto = 'ok' | 'aviso' | 'excedido';
 
 export interface ResultadoImportacion {
   ok: boolean;
@@ -50,8 +52,10 @@ function esBisiesto(año: number): boolean {
 @Injectable({ providedIn: 'root' })
 export class GastosService {
   private readonly _movimientos = signal<Movimiento[]>(this.cargarMovimientos());
+  private readonly _presupuestos = signal<Presupuesto[]>(this.cargarPresupuestos());
 
   readonly movimientos = this._movimientos.asReadonly();
+  readonly presupuestos = this._presupuestos.asReadonly();
 
   readonly movimientoEnEdicion = signal<Movimiento | null>(null);
 
@@ -59,6 +63,43 @@ export class GastosService {
   readonly filtroCategoria = signal<FiltroCategoria>('Todas');
   readonly filtroTipo = signal<FiltroTipo>('todos');
   readonly filtroBusqueda = signal('');
+
+  readonly mesPresupuestos = computed(() =>
+    this.filtroMes() === 'todos' ? this.fechaActual().slice(0, 7) : this.filtroMes(),
+  );
+
+  readonly presupuestosDelMes = computed(() => {
+    const mes = this.mesPresupuestos();
+
+    return this._presupuestos()
+      .filter((presupuesto) => presupuesto.mes === mes)
+      .map((presupuesto) => {
+        const gastado = this._movimientos()
+          .filter(
+            (movimiento) =>
+              movimiento.tipo === 'gasto' &&
+              movimiento.categoria === presupuesto.categoria &&
+              movimiento.fecha.startsWith(mes),
+          )
+          .reduce((total, movimiento) => total + movimiento.cantidad, 0);
+        const porcentaje =
+          presupuesto.limite === 0
+            ? gastado === 0
+              ? 0
+              : 100
+            : (gastado / presupuesto.limite) * 100;
+        const estado: EstadoPresupuesto =
+          gastado > presupuesto.limite ? 'excedido' : porcentaje >= 80 ? 'aviso' : 'ok';
+
+        return {
+          ...presupuesto,
+          gastado,
+          porcentaje,
+          progreso: Math.min(porcentaje, 100),
+          estado,
+        };
+      });
+  });
 
   readonly mesesDisponibles = computed(() =>
     [...new Set(this._movimientos().map((movimiento) => movimiento.fecha.slice(0, 7)))].sort(
@@ -218,6 +259,21 @@ export class GastosService {
     this.guardarMovimientos([...this._movimientos(), movimiento]);
   }
 
+  guardarPresupuesto(presupuesto: Presupuesto): void {
+    const presupuestos = this._presupuestos().filter(
+      (actual) => actual.categoria !== presupuesto.categoria || actual.mes !== presupuesto.mes,
+    );
+    this.guardarPresupuestos([...presupuestos, presupuesto]);
+  }
+
+  eliminarPresupuesto(categoria: CategoriaMovimiento, mes: string): void {
+    this.guardarPresupuestos(
+      this._presupuestos().filter(
+        (presupuesto) => presupuesto.categoria !== categoria || presupuesto.mes !== mes,
+      ),
+    );
+  }
+
   actualizarMovimiento(id: string, datos: Omit<Movimiento, 'id'>): void {
     this.guardarMovimientos(
       this._movimientos().map((movimiento) =>
@@ -259,6 +315,13 @@ export class GastosService {
       localStorage.setItem(CLAVE_ALMACENAMIENTO, JSON.stringify(movimientos));
     }
     this._movimientos.set(movimientos);
+  }
+
+  private guardarPresupuestos(presupuestos: Presupuesto[]): void {
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(CLAVE_PRESUPUESTOS, JSON.stringify(presupuestos));
+    }
+    this._presupuestos.set(presupuestos);
   }
 
   private validarMovimiento(valor: unknown, indice: number): string | null {
@@ -343,5 +406,14 @@ export class GastosService {
     return datosGuardados === null
       ? copiarDatosIniciales()
       : (JSON.parse(datosGuardados) as Movimiento[]);
+  }
+
+  private cargarPresupuestos(): Presupuesto[] {
+    if (typeof localStorage === 'undefined') {
+      return [];
+    }
+
+    const datosGuardados = localStorage.getItem(CLAVE_PRESUPUESTOS);
+    return datosGuardados === null ? [] : (JSON.parse(datosGuardados) as Presupuesto[]);
   }
 }

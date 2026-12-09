@@ -3,9 +3,11 @@ import { GastosService } from './gastos.service';
 
 describe('GastosService', () => {
   const clave = 'control_gastos_v1';
+  const clavePresupuestos = 'control_gastos_presupuestos_v1';
 
   beforeEach(() => {
     localStorage.removeItem(clave);
+    localStorage.removeItem(clavePresupuestos);
     TestBed.configureTestingModule({});
   });
 
@@ -173,5 +175,67 @@ describe('GastosService', () => {
     expect(service.movimientos()[0].concepto).toBe('Movimiento importado');
     expect(service.movimientos()[0].id).not.toBe(existente.id);
     expect(service.movimientos()[1]).toEqual(existente);
+  });
+
+  it('calculates monthly budget spending and percentage independently of other filters', () => {
+    const service = TestBed.inject(GastosService);
+    service.filtroMes.set('2026-12');
+    service.filtroCategoria.set('Ocio');
+    service.filtroTipo.set('ingreso');
+    service.guardarPresupuesto({
+      categoria: 'Alimentación',
+      mes: '2026-12',
+      limite: 200,
+    });
+
+    const presupuesto = service.presupuestosDelMes()[0];
+
+    expect(presupuesto.gastado).toBeCloseTo(170.6);
+    expect(presupuesto.porcentaje).toBeCloseTo(85.3);
+    expect(presupuesto.estado).toBe('aviso');
+    expect(JSON.parse(localStorage.getItem(clavePresupuestos) ?? '[]')).toEqual([
+      { categoria: 'Alimentación', mes: '2026-12', limite: 200 },
+    ]);
+  });
+
+  it('handles zero limits without producing an invalid percentage', () => {
+    const service = TestBed.inject(GastosService);
+    service.filtroMes.set('2026-12');
+    service.guardarPresupuesto({
+      categoria: 'Nómina',
+      mes: '2026-12',
+      limite: 0,
+    });
+    service.guardarPresupuesto({
+      categoria: 'Ocio',
+      mes: '2026-12',
+      limite: 0,
+    });
+
+    const presupuestos = service.presupuestosDelMes();
+    const sinGasto = presupuestos.find(({ categoria }) => categoria === 'Nómina');
+    const conGasto = presupuestos.find(({ categoria }) => categoria === 'Ocio');
+
+    expect(sinGasto?.gastado).toBe(0);
+    expect(sinGasto?.porcentaje).toBe(0);
+    expect(sinGasto?.estado).toBe('ok');
+    expect(conGasto?.porcentaje).toBe(100);
+    expect(conGasto?.estado).toBe('excedido');
+  });
+
+  it('marks a budget as exceeded when monthly spending is above its limit', () => {
+    const service = TestBed.inject(GastosService);
+    service.filtroMes.set('2026-12');
+    service.guardarPresupuesto({
+      categoria: 'Ocio',
+      mes: '2026-12',
+      limite: 50,
+    });
+
+    const presupuesto = service.presupuestosDelMes()[0];
+
+    expect(presupuesto.porcentaje).toBe(130);
+    expect(presupuesto.progreso).toBe(100);
+    expect(presupuesto.estado).toBe('excedido');
   });
 });

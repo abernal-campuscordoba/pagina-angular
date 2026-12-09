@@ -10,7 +10,8 @@
 }
 
 .summary-card,
-.category-card {
+.category-card,
+.budgets-card {
   border: 1px solid #e8edf2;
   border-radius: 12px;
   background: #fff;
@@ -81,6 +82,131 @@
 
 .category-card {
   padding: 22px 24px;
+}
+
+.budgets-card {
+  margin-bottom: 22px;
+  padding: 22px 24px;
+}
+
+.budget-form {
+  display: grid;
+  grid-template-columns: minmax(160px, 1fr) minmax(160px, 1fr) auto;
+  align-items: end;
+  gap: 12px;
+}
+
+.budget-field {
+  display: flex;
+  min-width: 0;
+  flex-direction: column;
+  gap: 6px;
+  color: #506177;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.budget-field input,
+.budget-field select {
+  width: 100%;
+  min-width: 0;
+  height: 40px;
+  padding: 0 10px;
+  border: 1px solid #dfe5ec;
+  border-radius: 7px;
+  background: #fff;
+  color: #34445a;
+  font: inherit;
+}
+
+.budget-error {
+  color: #c64040;
+}
+
+.budget-actions,
+.budget-row-actions {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.budget-save,
+.budget-cancel,
+.budget-row-actions button {
+  min-height: 38px;
+  padding: 0 11px;
+  border: 1px solid #dfe5ec;
+  border-radius: 7px;
+  background: #fff;
+  color: #536ddb;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 650;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.budget-save {
+  background: #536ddb;
+  color: #fff;
+}
+
+.budget-list {
+  display: grid;
+  gap: 16px;
+  padding-top: 20px;
+}
+
+.budget-row {
+  display: grid;
+  grid-template-columns: minmax(150px, 1fr) minmax(120px, 2fr) auto;
+  align-items: center;
+  gap: 16px;
+}
+
+.budget-details {
+  display: grid;
+  gap: 5px;
+  color: #47586d;
+  font-size: 13px;
+}
+
+.budget-details span {
+  color: #64758a;
+}
+
+.budget-progress {
+  display: grid;
+  gap: 6px;
+}
+
+.budget-row .progress-bar {
+  background: #16834b;
+}
+
+.budget-row.aviso .progress-bar {
+  background: #d69a16;
+}
+
+.budget-row.excedido .progress-bar {
+  background: #d64d45;
+}
+
+.budget-percent {
+  color: #77869a;
+  font-size: 11px;
+}
+
+.budget-row.aviso .budget-percent {
+  color: #9a6b00;
+}
+
+.budget-row.excedido .budget-percent {
+  color: #c64040;
+}
+
+.budget-row-actions button:last-child {
+  color: #c94d48;
 }
 
 .section-heading {
@@ -181,6 +307,35 @@
 
   .category-card {
     padding: 20px 17px;
+  }
+
+  .budgets-card {
+    padding: 20px 17px;
+  }
+
+  .budget-row {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 10px;
+  }
+
+  .budget-progress {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  .budget-row-actions {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .budget-form {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .budget-actions {
+    grid-column: 1 / -1;
   }
 
   .category-row {
