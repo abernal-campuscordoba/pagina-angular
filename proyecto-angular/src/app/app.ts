@@ -1,12 +1,13 @@
-import { Component, signal } from '@angular/core';
-import { RouterOutlet } from '@angular/router';
+import { Component } from '@angular/core';
+import { NavbarComponent } from './components/navbar/navbar.component';
+import { ResumenDashboardComponent } from './components/resumen-dashboard/resumen-dashboard.component';
+import { TablaMovimientosComponent } from './components/tabla-movimientos/tabla-movimientos.component';
 
 @Component({
-  imports: [RouterOutlet],
+  imports: [NavbarComponent, ResumenDashboardComponent, TablaMovimientosComponent],
   selector: 'app-root',
   styleUrl: './app.css',
   templateUrl: './app.html',
 })
 export class App {
-  protected readonly title = signal('proyecto-angular');
 }

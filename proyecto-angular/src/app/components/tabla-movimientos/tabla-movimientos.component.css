@@ -1,0 +1,134 @@
+:host {
+  display: block;
+  margin-top: 22px;
+}
+
+.movements-card {
+  overflow: hidden;
+  border: 1px solid #e8edf2;
+  border-radius: 12px;
+  background: #fff;
+  box-shadow: 0 2px 6px rgb(25 42 70 / 3%);
+}
+
+.section-heading {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 21px 24px;
+}
+
+.section-heading h2 {
+  margin: 0 0 5px;
+  color: #26364a;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.section-heading p {
+  margin: 0;
+  color: #91a0b2;
+  font-size: 12px;
+}
+
+.movement-count {
+  color: #8190a3;
+  font-size: 12px;
+}
+
+.table-scroll {
+  overflow-x: auto;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+thead {
+  background: #f8fafc;
+}
+
+th {
+  padding: 12px 20px;
+  color: #8090a4;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.4px;
+  text-transform: uppercase;
+}
+
+td {
+  padding: 14px 20px;
+  border-top: 1px solid #eff2f5;
+  color: #4c5c70;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.date-cell {
+  color: #8190a3;
+}
+
+.concept-cell {
+  color: #2f4055;
+  font-weight: 600;
+}
+
+.category-pill {
+  display: inline-block;
+  padding: 5px 9px;
+  border-radius: 99px;
+  background: #f0f3f8;
+  color: #627288;
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.amount-column,
+.amount-cell {
+  text-align: right;
+}
+
+.amount-cell {
+  font-weight: 700;
+}
+
+.amount-cell.income {
+  color: #16834b;
+}
+
+.amount-cell.expense {
+  color: #d64d45;
+}
+
+.actions-column {
+  width: 100px;
+  text-align: center;
+}
+
+.actions-cell {
+  min-width: 100px;
+}
+
+.empty-state {
+  margin: 0;
+  padding: 36px 20px;
+  color: #8290a2;
+  font-size: 14px;
+  text-align: center;
+}
+
+@media (max-width: 600px) {
+  .section-heading {
+    padding: 18px 16px;
+  }
+
+  th,
+  td {
+    padding-right: 14px;
+    padding-left: 14px;
+  }
+}

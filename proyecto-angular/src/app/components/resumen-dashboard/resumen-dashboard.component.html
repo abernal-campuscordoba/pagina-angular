@@ -1,0 +1,70 @@
+<section class="summary-grid" aria-label="Resumen financiero">
+  <article class="summary-card balance-card">
+    <div class="card-heading">
+      <span class="card-icon balance-icon" aria-hidden="true">↗</span>
+      <span>Balance Total</span>
+    </div>
+    <p
+      class="summary-amount"
+      [class.positive]="gastosService.balanceTotal() >= 0"
+      [class.negative]="gastosService.balanceTotal() < 0"
+    >
+      {{ formatEuro(gastosService.balanceTotal()) }}
+    </p>
+    <p class="card-caption">Ingresos menos gastos</p>
+  </article>
+
+  <article class="summary-card">
+    <div class="card-heading">
+      <span class="card-icon income-icon" aria-hidden="true">↓</span>
+      <span>Total Ingresos</span>
+    </div>
+    <p class="summary-amount positive">{{ formatEuro(gastosService.totalIngresos()) }}</p>
+    <p class="card-caption">Dinero recibido</p>
+  </article>
+
+  <article class="summary-card">
+    <div class="card-heading">
+      <span class="card-icon expense-icon" aria-hidden="true">↑</span>
+      <span>Total Gastos</span>
+    </div>
+    <p class="summary-amount negative">{{ formatEuro(gastosService.totalGastos()) }}</p>
+    <p class="card-caption">Dinero gastado</p>
+  </article>
+</section>
+
+<section class="category-card" aria-labelledby="category-title">
+  <div class="section-heading">
+    <div>
+      <h2 id="category-title">Distribución de Gastos por Categoría</h2>
+      <p>Así se reparten tus gastos</p>
+    </div>
+    <span class="section-total">{{ formatEuro(gastosService.totalGastos()) }}</span>
+  </div>
+
+  @if (gastosService.gastosPorCategoria().length > 0) {
+    <div class="category-list">
+      @for (item of gastosService.gastosPorCategoria(); track item.categoria) {
+        <div class="category-row">
+          <div class="category-details">
+            <span class="category-name">{{ item.categoria }}</span>
+            <span class="category-amount">{{ formatEuro(item.total) }}</span>
+          </div>
+          <div
+            class="progress-track"
+            role="progressbar"
+            [attr.aria-label]="'Gastos en ' + item.categoria"
+            [attr.aria-valuenow]="item.porcentaje"
+            aria-valuemin="0"
+            aria-valuemax="100"
+          >
+            <span class="progress-bar" [style.width.%]="item.porcentaje"></span>
+          </div>
+          <span class="category-percent">{{ formatPercent(item.porcentaje) }}%</span>
+        </div>
+      }
+    </div>
+  } @else {
+    <p class="empty-state">Todavía no hay gastos para mostrar.</p>
+  }
+</section>

@@ -1,0 +1,92 @@
+:host {
+  display: block;
+  background: #fff;
+  border-bottom: 1px solid #e8edf2;
+}
+
+.navbar {
+  width: min(1120px, calc(100% - 40px));
+  min-height: 76px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 11px;
+  color: #172b4d;
+  font-size: 19px;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.brand strong {
+  font-weight: 750;
+}
+
+.brand-icon {
+  display: grid;
+  width: 36px;
+  height: 36px;
+  place-items: center;
+  border-radius: 11px;
+  background: #e7f7ef;
+  color: #16834b;
+  font-size: 21px;
+  font-weight: 700;
+}
+
+.reset-button {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+  border: 1px solid #dfe5ec;
+  border-radius: 8px;
+  background: #fff;
+  color: #4a5b70;
+  font: inherit;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease;
+}
+
+.reset-button:hover {
+  border-color: #b8c5d3;
+  background: #f8fafc;
+}
+
+.reset-button span {
+  font-size: 17px;
+}
+
+@media (max-width: 520px) {
+  .navbar {
+    width: calc(100% - 28px);
+    min-height: 68px;
+  }
+
+  .brand {
+    gap: 8px;
+    font-size: 16px;
+  }
+
+  .brand-icon {
+    width: 32px;
+    height: 32px;
+  }
+
+  .reset-button {
+    padding: 9px;
+    font-size: 0;
+  }
+
+  .reset-button span {
+    font-size: 18px;
+  }
+}

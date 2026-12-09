@@ -1,0 +1,46 @@
+<section class="movements-card" aria-labelledby="movements-title">
+  <div class="section-heading">
+    <div>
+      <h2 id="movements-title">Movimientos recientes</h2>
+      <p>Todos tus ingresos y gastos</p>
+    </div>
+    <span class="movement-count">{{ movimientos().length }} movimientos</span>
+  </div>
+
+  @if (movimientos().length > 0) {
+    <div class="table-scroll">
+      <table>
+        <thead>
+          <tr>
+            <th scope="col">Fecha</th>
+            <th scope="col">Concepto</th>
+            <th scope="col">Categoría</th>
+            <th scope="col" class="amount-column">Importe</th>
+            <th scope="col" class="actions-column">Acciones</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (movimiento of movimientos(); track movimiento.id) {
+            <tr>
+              <td class="date-cell">{{ formatFecha(movimiento.fecha) }}</td>
+              <td class="concept-cell">{{ movimiento.concepto }}</td>
+              <td>
+                <span class="category-pill">{{ movimiento.categoria }}</span>
+              </td>
+              <td
+                class="amount-cell"
+                [class.income]="movimiento.tipo === 'ingreso'"
+                [class.expense]="movimiento.tipo === 'gasto'"
+              >
+                {{ movimiento.tipo === 'ingreso' ? '+' : '-' }}{{ formatEuro(movimiento.cantidad) }}
+              </td>
+              <td class="actions-cell" aria-label="Acciones disponibles"></td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    </div>
+  } @else {
+    <p class="empty-state">No hay movimientos todavía.</p>
+  }
+</section>
