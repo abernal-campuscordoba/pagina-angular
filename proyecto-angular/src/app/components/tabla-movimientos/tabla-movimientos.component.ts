@@ -9,11 +9,9 @@ import { GastosService } from '../../services/gastos.service';
   styleUrl: './tabla-movimientos.component.css',
 })
 export class TablaMovimientosComponent {
-  private readonly gastosService = inject(GastosService);
+  protected readonly gastosService = inject(GastosService);
 
-  protected readonly movimientos = computed(() =>
-    [...this.gastosService.movimientos()].sort((a, b) => b.fecha.localeCompare(a.fecha)),
-  );
+  protected readonly movimientos = computed(() => this.gastosService.movimientosFiltrados());
 
   protected formatEuro(cantidad: number): string {
     return new Intl.NumberFormat('es-ES', {
@@ -27,7 +25,14 @@ export class TablaMovimientosComponent {
     return `${day}/${month}/${year}`;
   }
 
-  protected trackMovimiento(_: number, movimiento: Movimiento): string {
-    return movimiento.id;
+  protected editar(movimiento: Movimiento): void {
+    this.gastosService.seleccionarParaEditar(movimiento);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  protected eliminar(movimientoId: string, concepto: string): void {
+    if (window.confirm(`¿Eliminar "${concepto}"? Esta acción no se puede deshacer.`)) {
+      this.gastosService.eliminarMovimiento(movimientoId);
+    }
   }
 }

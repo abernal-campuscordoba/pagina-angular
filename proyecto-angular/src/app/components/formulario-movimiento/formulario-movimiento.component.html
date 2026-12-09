@@ -1,0 +1,70 @@
+<section class="form-card" aria-labelledby="form-title">
+  <div class="form-heading">
+    <div>
+      <h2 id="form-title">
+        {{ gastosService.movimientoEnEdicion() ? 'Editar movimiento' : 'Añadir movimiento' }}
+      </h2>
+      <p>Registra un ingreso o un gasto</p>
+    </div>
+  </div>
+
+  <form [formGroup]="form" (ngSubmit)="guardar()" novalidate>
+    <div class="form-grid">
+      <label class="field concept-field">
+        <span>Concepto</span>
+        <input type="text" formControlName="concepto" placeholder="Ej. Compra semanal" />
+        @if (form.controls.concepto.touched && form.controls.concepto.hasError('required')) {
+          <small class="field-error">El concepto es obligatorio.</small>
+        } @else if (
+          form.controls.concepto.touched && form.controls.concepto.hasError('minlength')
+        ) {
+          <small class="field-error">Escribe al menos 2 caracteres.</small>
+        }
+      </label>
+
+      <label class="field">
+        <span>Importe (€)</span>
+        <input type="number" formControlName="cantidad" min="0" step="0.01" placeholder="0,00" />
+        @if (form.controls.cantidad.touched && form.controls.cantidad.hasError('required')) {
+          <small class="field-error">El importe es obligatorio.</small>
+        } @else if (form.controls.cantidad.touched && form.controls.cantidad.invalid) {
+          <small class="field-error">El importe debe ser mayor que 0.</small>
+        }
+      </label>
+
+      <label class="field">
+        <span>Tipo</span>
+        <select formControlName="tipo">
+          <option value="gasto">Gasto</option>
+          <option value="ingreso">Ingreso</option>
+        </select>
+      </label>
+
+      <label class="field">
+        <span>Categoría</span>
+        <select formControlName="categoria">
+          @for (categoria of categorias; track categoria) {
+            <option [value]="categoria">{{ categoria }}</option>
+          }
+        </select>
+      </label>
+
+      <label class="field">
+        <span>Fecha</span>
+        <input type="date" formControlName="fecha" />
+        @if (form.controls.fecha.touched && form.controls.fecha.invalid) {
+          <small class="field-error">La fecha es obligatoria.</small>
+        }
+      </label>
+
+      <div class="form-actions">
+        <button class="primary-button" type="submit">
+          {{ gastosService.movimientoEnEdicion() ? 'Editar movimiento' : 'Añadir movimiento' }}
+        </button>
+        @if (gastosService.movimientoEnEdicion()) {
+          <button class="secondary-button" type="button" (click)="cancelar()">Cancelar</button>
+        }
+      </div>
+    </div>
+  </form>
+</section>

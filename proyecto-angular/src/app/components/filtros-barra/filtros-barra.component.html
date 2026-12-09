@@ -1,0 +1,46 @@
+<section class="filter-card" aria-label="Filtros de movimientos">
+  <label class="filter-field search-field">
+    <span>Buscar</span>
+    <input
+      type="search"
+      placeholder="Buscar concepto..."
+      [value]="gastosService.filtroBusqueda()"
+      (input)="actualizarBusqueda($event)"
+    />
+  </label>
+
+  <label class="filter-field">
+    <span>Mes</span>
+    <select [value]="gastosService.filtroMes()" (change)="actualizarMes($event)">
+      <option value="todos">Todos los meses</option>
+      @for (mes of gastosService.mesesDisponibles(); track mes) {
+        <option [value]="mes">{{ formatearMes(mes) }}</option>
+      }
+    </select>
+  </label>
+
+  <label class="filter-field">
+    <span>Categoría</span>
+    <select [value]="gastosService.filtroCategoria()" (change)="actualizarCategoria($event)">
+      <option value="Todas">Todas</option>
+      @for (categoria of categorias; track categoria) {
+        <option [value]="categoria">{{ categoria }}</option>
+      }
+    </select>
+  </label>
+
+  <label class="filter-field">
+    <span>Tipo</span>
+    <select [value]="gastosService.filtroTipo()" (change)="actualizarTipo($event)">
+      <option value="todos">Todos</option>
+      <option value="ingreso">Solo ingresos</option>
+      <option value="gasto">Solo gastos</option>
+    </select>
+  </label>
+
+  @if (hayFiltrosActivos()) {
+    <button class="clear-button" type="button" (click)="gastosService.limpiarFiltros()">
+      Limpiar filtros
+    </button>
+  }
+</section>

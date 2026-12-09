@@ -34,13 +34,30 @@
               >
                 {{ movimiento.tipo === 'ingreso' ? '+' : '-' }}{{ formatEuro(movimiento.cantidad) }}
               </td>
-              <td class="actions-cell" aria-label="Acciones disponibles"></td>
+              <td class="actions-cell">
+                <button
+                  class="action-button edit-button"
+                  type="button"
+                  [attr.aria-label]="'Editar ' + movimiento.concepto"
+                  (click)="editar(movimiento)"
+                >
+                  Editar
+                </button>
+                <button
+                  class="action-button delete-button"
+                  type="button"
+                  [attr.aria-label]="'Eliminar ' + movimiento.concepto"
+                  (click)="eliminar(movimiento.id, movimiento.concepto)"
+                >
+                  Eliminar
+                </button>
+              </td>
             </tr>
           }
         </tbody>
       </table>
     </div>
   } @else {
-    <p class="empty-state">No hay movimientos todavía.</p>
+    <p class="empty-state">No hay movimientos que coincidan con los filtros actuales.</p>
   }
 </section>
