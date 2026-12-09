@@ -80,4 +80,98 @@ describe('GastosService', () => {
       expect.objectContaining({ id: añadido.id }),
     );
   });
+
+  it('imports valid movements, repairs missing or duplicate ids, and clears filters', async () => {
+    const service = TestBed.inject(GastosService);
+    service.filtroBusqueda.set('nomina');
+    const movimientos = [
+      {
+        id: 'mismo-id',
+        concepto: 'Ingreso importado',
+        cantidad: 125,
+        tipo: 'ingreso',
+        categoria: 'Nómina',
+        fecha: '2026-02-28',
+      },
+      {
+        id: 'mismo-id',
+        concepto: 'Gasto importado',
+        cantidad: 25,
+        tipo: 'gasto',
+        categoria: 'Ocio',
+        fecha: '2024-02-29',
+      },
+      {
+        concepto: 'Otro gasto',
+        cantidad: 15,
+        tipo: 'gasto',
+        categoria: 'Otros',
+        fecha: '2026-03-01',
+      },
+    ];
+    const archivo = new File([JSON.stringify(movimientos)], 'movimientos.json', {
+      type: 'application/json',
+    });
+
+    const resultado = await service.importarJSON(archivo, true);
+
+    expect(resultado.ok).toBe(true);
+    expect(resultado.mensaje).toContain('3 movimientos');
+    expect(service.movimientos()).toHaveLength(3);
+    expect(new Set(service.movimientos().map(({ id }) => id)).size).toBe(3);
+    expect(service.movimientos().map(({ id }) => id)).toContain('mismo-id');
+    expect(service.filtroBusqueda()).toBe('');
+    expect(JSON.parse(localStorage.getItem(clave) ?? '[]')).toEqual(service.movimientos());
+  });
+
+  it('rejects invalid dates without changing existing movements', async () => {
+    const service = TestBed.inject(GastosService);
+    const movimientosOriginales = service.movimientos();
+    const archivo = new File(
+      [
+        JSON.stringify([
+          {
+            concepto: 'Fecha no válida',
+            cantidad: 5,
+            tipo: 'gasto',
+            categoria: 'Salud',
+            fecha: '2026-02-30',
+          },
+        ]),
+      ],
+      'invalido.json',
+      { type: 'application/json' },
+    );
+
+    const resultado = await service.importarJSON(archivo, true);
+
+    expect(resultado.ok).toBe(false);
+    expect(resultado.mensaje).toContain('fecha');
+    expect(service.movimientos()).toBe(movimientosOriginales);
+  });
+
+  it('prepends imported movements and regenerates ids that already exist', async () => {
+    const service = TestBed.inject(GastosService);
+    const existente = service.movimientos()[0];
+    const archivo = new File(
+      [
+        JSON.stringify([
+          {
+            ...existente,
+            concepto: 'Movimiento importado',
+          },
+        ]),
+      ],
+      'anexar.json',
+      { type: 'application/json' },
+    );
+
+    const resultado = await service.importarJSON(archivo, false);
+
+    expect(resultado.ok).toBe(true);
+    expect(service.movimientos()).toHaveLength(11);
+    expect(service.movimientos()[0].concepto).toBe('Movimiento importado');
+    expect(service.movimientos()[0].id).not.toBe(existente.id);
+    expect(service.movimientos()[1]).toEqual(existente);
+  });
 });

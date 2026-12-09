@@ -3,11 +3,48 @@ import { DATOS_INICIALES } from '../data/datos-iniciales';
 import { CategoriaMovimiento, Movimiento } from '../models/movimiento.model';
 
 const CLAVE_ALMACENAMIENTO = 'control_gastos_v1';
+const CATEGORIAS_VALIDAS: readonly CategoriaMovimiento[] = [
+  'Nómina',
+  'Vivienda',
+  'Alimentación',
+  'Transporte',
+  'Ocio',
+  'Salud',
+  'Otros',
+];
+
 type FiltroTipo = 'todos' | Movimiento['tipo'];
 type FiltroCategoria = 'Todas' | CategoriaMovimiento;
 
+export interface ResultadoImportacion {
+  ok: boolean;
+  mensaje: string;
+}
+
 function copiarDatosIniciales(): Movimiento[] {
   return DATOS_INICIALES.map((movimiento) => ({ ...movimiento }));
+}
+
+function esObjeto(valor: unknown): valor is Record<string, unknown> {
+  return typeof valor === 'object' && valor !== null && !Array.isArray(valor);
+}
+
+function fechaValida(fecha: string): boolean {
+  const coincidencia = /^(\d{4})-(\d{2})-(\d{2})$/.exec(fecha);
+  if (!coincidencia) {
+    return false;
+  }
+
+  const año = Number(coincidencia[1]);
+  const mes = Number(coincidencia[2]);
+  const dia = Number(coincidencia[3]);
+  const diasPorMes = [31, esBisiesto(año) ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31];
+
+  return mes >= 1 && mes <= 12 && dia >= 1 && dia <= diasPorMes[mes - 1];
+}
+
+function esBisiesto(año: number): boolean {
+  return año % 4 === 0 && (año % 100 !== 0 || año % 400 === 0);
 }
 
 @Injectable({ providedIn: 'root' })
@@ -76,10 +113,107 @@ export class GastosService {
     })).sort((a, b) => b.total - a.total);
   });
 
+  exportarJSON(): void {
+    const contenido = JSON.stringify(this._movimientos(), null, 2);
+    this.descargar(contenido, 'application/json', `control-gastos-${this.fechaActual()}.json`);
+  }
+
+  exportarCSV(): void {
+    const cabeceras = ['ID', 'Fecha', 'Concepto', 'Categoría', 'Tipo', 'Cantidad'];
+    const filas = this.movimientosFiltrados().map((movimiento) => [
+      movimiento.id,
+      movimiento.fecha,
+      movimiento.concepto,
+      movimiento.categoria,
+      movimiento.tipo,
+      String(movimiento.cantidad),
+    ]);
+    const contenido = [cabeceras, ...filas]
+      .map((fila) => fila.map((campo) => this.escaparCampoCSV(campo)).join(';'))
+      .join('\r\n');
+
+    this.descargar(
+      `\uFEFF${contenido}`,
+      'text/csv;charset=utf-8;',
+      `control-gastos-${this.fechaActual()}.csv`,
+    );
+  }
+
+  async importarJSON(archivo: File, reemplazar: boolean): Promise<ResultadoImportacion> {
+    let texto: string;
+    try {
+      texto = await archivo.text();
+    } catch {
+      return { ok: false, mensaje: 'No se pudo leer el archivo seleccionado.' };
+    }
+
+    let contenido: unknown;
+    try {
+      contenido = JSON.parse(texto) as unknown;
+    } catch {
+      return { ok: false, mensaje: 'El archivo no contiene un JSON válido.' };
+    }
+
+    if (!Array.isArray(contenido) || contenido.length === 0) {
+      return {
+        ok: false,
+        mensaje: 'El archivo debe contener un array JSON con al menos un movimiento.',
+      };
+    }
+
+    const idsUsados = new Set(reemplazar ? [] : this._movimientos().map(({ id }) => id));
+    const movimientosImportados: Movimiento[] = [];
+
+    for (const [indice, valor] of contenido.entries()) {
+      const error = this.validarMovimiento(valor, indice);
+      if (error) {
+        return { ok: false, mensaje: error };
+      }
+
+      const registro = valor as Record<string, unknown>;
+      const idOriginal = registro['id'];
+      let id = typeof idOriginal === 'string' ? idOriginal : '';
+      if (!id || idsUsados.has(id)) {
+        id = this.generarIdUnico(idsUsados);
+      }
+      idsUsados.add(id);
+
+      movimientosImportados.push({
+        id,
+        concepto: registro['concepto'] as string,
+        cantidad: registro['cantidad'] as number,
+        tipo: registro['tipo'] as Movimiento['tipo'],
+        categoria: registro['categoria'] as CategoriaMovimiento,
+        fecha: registro['fecha'] as string,
+      });
+    }
+
+    const movimientosNuevos = reemplazar
+      ? movimientosImportados
+      : [...movimientosImportados, ...this._movimientos()];
+
+    try {
+      this.guardarMovimientos(movimientosNuevos);
+    } catch (error) {
+      const detalle = error instanceof Error ? ` ${error.message}` : '';
+      return {
+        ok: false,
+        mensaje: `No se pudieron guardar los movimientos importados.${detalle}`,
+      };
+    }
+
+    this.limpiarFiltros();
+    this.cancelarEdicion();
+    return {
+      ok: true,
+      mensaje: `Se cargaron ${movimientosImportados.length} movimientos correctamente.`,
+    };
+  }
+
   agregarMovimiento(datos: Omit<Movimiento, 'id'>): void {
     const movimiento: Movimiento = {
       ...datos,
-      id: crypto.randomUUID(),
+      id: this.generarIdUnico(new Set(this._movimientos().map(({ id }) => id))),
     };
     this.guardarMovimientos([...this._movimientos(), movimiento]);
   }
@@ -121,10 +255,83 @@ export class GastosService {
   }
 
   private guardarMovimientos(movimientos: Movimiento[]): void {
-    this._movimientos.set(movimientos);
     if (typeof localStorage !== 'undefined') {
       localStorage.setItem(CLAVE_ALMACENAMIENTO, JSON.stringify(movimientos));
     }
+    this._movimientos.set(movimientos);
+  }
+
+  private validarMovimiento(valor: unknown, indice: number): string | null {
+    const prefijo = `El movimiento ${indice + 1}`;
+    if (!esObjeto(valor)) {
+      return `${prefijo} debe ser un objeto JSON.`;
+    }
+
+    if (typeof valor['concepto'] !== 'string' || valor['concepto'].trim().length === 0) {
+      return `${prefijo}: el concepto debe ser un texto no vacío.`;
+    }
+    if (
+      typeof valor['cantidad'] !== 'number' ||
+      !Number.isFinite(valor['cantidad']) ||
+      valor['cantidad'] <= 0
+    ) {
+      return `${prefijo}: la cantidad debe ser un número finito mayor que 0.`;
+    }
+    if (valor['tipo'] !== 'ingreso' && valor['tipo'] !== 'gasto') {
+      return `${prefijo}: el tipo debe ser "ingreso" o "gasto".`;
+    }
+    if (
+      typeof valor['categoria'] !== 'string' ||
+      !CATEGORIAS_VALIDAS.includes(valor['categoria'] as CategoriaMovimiento)
+    ) {
+      return `${prefijo}: la categoría no es válida.`;
+    }
+    if (typeof valor['fecha'] !== 'string' || !fechaValida(valor['fecha'])) {
+      return `${prefijo}: la fecha debe tener un formato YYYY-MM-DD válido.`;
+    }
+    if (
+      Object.hasOwn(valor, 'id') &&
+      (typeof valor['id'] !== 'string' || valor['id'].trim().length === 0)
+    ) {
+      return `${prefijo}: el id debe ser un texto no vacío cuando se incluye.`;
+    }
+
+    return null;
+  }
+
+  private generarIdUnico(idsUsados: Set<string>): string {
+    let id = crypto.randomUUID();
+    while (idsUsados.has(id)) {
+      id = crypto.randomUUID();
+    }
+    return id;
+  }
+
+  private escaparCampoCSV(campo: string): string {
+    return /[";\r\n]/.test(campo) ? `"${campo.replace(/"/g, '""')}"` : campo;
+  }
+
+  private descargar(contenido: string, tipo: string, nombre: string): void {
+    const archivo = new Blob([contenido], { type: tipo });
+    const url = URL.createObjectURL(archivo);
+    const enlace = document.createElement('a');
+    enlace.href = url;
+    enlace.download = nombre;
+    document.body.appendChild(enlace);
+
+    try {
+      enlace.click();
+    } finally {
+      enlace.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 0);
+    }
+  }
+
+  private fechaActual(): string {
+    const hoy = new Date();
+    const mes = String(hoy.getMonth() + 1).padStart(2, '0');
+    const dia = String(hoy.getDate()).padStart(2, '0');
+    return `${hoy.getFullYear()}-${mes}-${dia}`;
   }
 
   private cargarMovimientos(): Movimiento[] {
